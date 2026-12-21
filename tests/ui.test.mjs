@@ -30,7 +30,9 @@ class Plugin {
     commands.delete(id);
   }
   addSettingTab() {}
-  registerHoverLinkSource() {}
+  registerHoverLinkSource(id, options) {
+    this.hoverOptions = options;
+  }
   registerView(id, factory) {
     this.factory = factory;
   }
@@ -92,6 +94,8 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
     };
     return pane;
   }
+  let hover;
+  const opened = [];
   plugin.app = {
     workspace: {
       on,
@@ -104,12 +108,19 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
       },
       getLeftLeaf: () => createLeaf("left"),
       getRightLeaf: () => createLeaf("right"),
-      getLeaf: createLeaf,
+      trigger: (event, data) => {
+        if (event === "hover-link") hover = data;
+      },
+      getLeaf: (mode) =>
+        mode === "tab" && plugin.settings.position !== "tab"
+          ? { openFile: async (file) => opened.push(file.path) }
+          : createLeaf(mode),
       revealLeaf: async () => {},
       getLeavesOfType: () => (pane ? [pane] : []),
     },
     vault: {
       on,
+      cachedRead: async () => "プレビュー本文",
       getFiles: () => files,
       getAbstractFileByPath: (path) => files.find((f) => f.path === path),
     },
@@ -127,6 +138,23 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   assert.match(query(".thex-host").textContent, /未作成/);
   assert.equal(query(".thex-card strong").textContent, "B");
   assert.equal(commands.get("toggle").name, "関連ノートの表示切替");
+  assert.equal(plugin.hoverOptions.defaultMod, false);
+  const card = query(".thex-card");
+  const mouse = (type) =>
+    card.dispatchEvent(new window.MouseEvent(type, { bubbles: true }));
+  mouse("mouseover");
+  assert.equal(hover.linktext, "B");
+  assert.equal(hover.event.ctrlKey, false);
+  await wait(520);
+  assert.match(query(".thex-hover-preview").textContent, /プレビュー本文/);
+  mouse("mouseout");
+  assert.equal(query(".thex-hover-preview"), null);
+  query(".thex-card strong").click();
+  assert.deepEqual(opened, ["B"]);
+  query(".thex-card summary").dispatchEvent(
+    new window.MouseEvent("click", { bubbles: true }),
+  );
+  assert.deepEqual(opened, ["B"]);
   for (const [theme, color] of [
     ["light", "white"],
     ["dark", "black"],

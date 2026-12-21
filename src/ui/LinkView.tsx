@@ -8,7 +8,7 @@ import { readPreview, thumbnail } from "../preview";
 export function open(
   p: Enhanced,
   file: TFile,
-  mode: "open" | "split" | "newTab" | "window" = "open",
+  mode: "open" | "split" | "newTab" | "window" = "newTab",
 ) {
   const w = p.app.workspace;
   const leaf =
@@ -21,20 +21,23 @@ export function open(
     .catch(p.error);
 }
 function routes(p: Enhanced, row: Row, el: HTMLElement) {
-  el.empty();
+  const doc = el.ownerDocument;
+  el.replaceChildren();
   for (const route of row.routes) {
-    const line = el.createDiv();
+    const line = doc.createElement("div");
+    el.append(line);
     route.forEach((path, i) => {
-      if (i) line.appendText(" → ");
       const node = p.links.nodes.get(path);
-      if (node)
-        line.createEl("button", {
-          text: node.title,
-          attr: { title: path },
-        }).onclick = () => open(p, node.file);
+      if (!node) return;
+      if (i) line.append(" → ");
+      const button = doc.createElement("button");
+      button.textContent = node.title;
+      button.title = path;
+      button.onclick = () => open(p, node.file);
+      line.append(button);
     });
   }
-  if (row.shared.length) el.createDiv({ text: row.shared.join(" · ") });
+  if (row.shared.length) el.append(row.shared.join(" · "));
 }
 export default function LinkView({
   plugin: p,
@@ -49,6 +52,71 @@ export default function LinkView({
     t = p.t,
     f = row.file;
   const hoverParent = useRef({ hoverPopover: null });
+  const cancelPreview = useRef(() => {});
+  useEffect(() => () => cancelPreview.current(), [f]);
+  function preview(e: React.MouseEvent<HTMLElement>) {
+    if (
+      (e.target as HTMLElement).closest(".thex-card button, .thex-card details")
+    )
+      return;
+    cancelPreview.current();
+    const target = e.currentTarget;
+    const doc = target.ownerDocument;
+    const win = doc.defaultView;
+    const x = e.clientX,
+      y = e.clientY;
+    p.app.workspace.trigger("hover-link", {
+      event: e.nativeEvent,
+      source: VIEW,
+      hoverParent: hoverParent.current,
+      targetEl: target,
+      linktext: f.path,
+      sourcePath: p.file?.path ?? "",
+    });
+    // If Page Preview did not handle the hover, show a local text excerpt.
+    if (hoverParent.current.hoverPopover || f.extension !== "md") return;
+    let active = true;
+    let popup: HTMLElement | undefined;
+    const timer = win.setTimeout(async () => {
+      if (hoverParent.current.hoverPopover) return;
+      const text = await readPreview(p.app, f, 500).catch(() => t("error"));
+      if (
+        !active ||
+        !target.isConnected ||
+        hoverParent.current.hoverPopover ||
+        !text
+      )
+        return;
+      popup = doc.createElement("div");
+      popup.className = "thex-hover-preview";
+      popup.setAttribute("role", "tooltip");
+      const heading = doc.createElement("strong");
+      heading.textContent = row.title;
+      popup.append(heading, text);
+      doc.body.append(popup);
+      const { width, height } = popup.getBoundingClientRect();
+      popup.style.left =
+        Math.max(8, Math.min(x, win.innerWidth - width - 8)) + "px";
+      popup.style.top =
+        Math.max(
+          8,
+          y + height + 24 < win.innerHeight ? y + 16 : y - height - 16,
+        ) + "px";
+    }, 450);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") cancel();
+    };
+    function cancel() {
+      active = false;
+      win.clearTimeout(timer);
+      popup?.remove();
+      doc.removeEventListener("keydown", escape);
+      doc.removeEventListener("scroll", cancel, true);
+    }
+    cancelPreview.current = cancel;
+    doc.addEventListener("keydown", escape);
+    doc.addEventListener("scroll", cancel, true);
+  }
   const ref = useRef<HTMLElement>(null),
     details = useRef<HTMLDivElement>(null);
   const [visible, show] = useState(false),
@@ -125,25 +193,21 @@ export default function LinkView({
       ref={ref}
       className={"thex-card thex-" + kinds[0]}
       tabIndex={0}
-      aria-label={row.title}
-      title={f.path}
-      onMouseEnter={(e) =>
-        p.app.workspace.trigger("hover-link", {
-          event: e.nativeEvent,
-          source: VIEW,
-          hoverParent: hoverParent.current,
-          targetEl: e.currentTarget,
-          linktext: f.path,
-          sourcePath: p.file?.path ?? "",
-        })
-      }
+      aria-label={s.title ? undefined : row.title}
+      onMouseEnter={preview}
+      onMouseLeave={() => cancelPreview.current()}
+      onMouseDown={() => cancelPreview.current()}
       onContextMenu={menu}
       onKeyDown={(e) => {
         if (e.target === e.currentTarget && e.key === "Enter") open(p, f);
       }}
       onClick={(e) => {
-        if (!(e.target as HTMLElement).closest("button,details"))
-          open(p, f, e.metaKey || e.ctrlKey ? "newTab" : "open");
+        if (
+          !(e.target as HTMLElement).closest(
+            ".thex-card button, .thex-card details",
+          )
+        )
+          open(p, f);
       }}
     >
       <div className="thex-line">

@@ -136,3 +136,24 @@
   max-width: 100%;
   padding: 4px 6px;
 }
+.thex-hover-preview {
+  position: fixed;
+  z-index: var(--layer-popover, 300);
+  pointer-events: none;
+  width: min(420px, calc(100vw - 16px));
+  max-height: 40vh;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-m);
+  padding: 14px;
+  line-height: 1.55;
+  font-size: var(--font-ui-medium);
+}
+.thex-hover-preview strong {
+  display: block;
+  margin-bottom: 6px;
+}

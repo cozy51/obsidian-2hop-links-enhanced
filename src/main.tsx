@@ -56,7 +56,7 @@ export default class Enhanced extends Plugin {
     this.settings = restore(await this.loadData());
     this.registerHoverLinkSource(VIEW, {
       display: "2Hop Links Enhanced",
-      defaultMod: true,
+      defaultMod: false,
     });
     this.registerView(VIEW, (leaf) => new SeparatePaneView(leaf));
     this.addSettingTab(new TwohopSettingTab(this));
