@@ -1,0 +1,10 @@
+{
+  "id": "2hop-links-enhanced",
+  "name": "2Hop Links Enhanced",
+  "version": "1.0.0",
+  "minAppVersion": "1.8.7",
+  "description": "関連ノートを最大3ホップまで探索し、経路付きで表示します。",
+  "author": "Tokuhiro Matsuno, L7Cy, cozy51",
+  "authorUrl": "https://github.com/cozy51",
+  "isDesktopOnly": false
+}

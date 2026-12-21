@@ -1,0 +1,18 @@
+# Intellij
+*.iml
+.idea
+
+# npm
+node_modules
+
+# yarn
+yarn.lock
+yarn-error.log
+# build
+*.js.map
+
+# obsidian
+data.json
+src.zip
+
+/dist/

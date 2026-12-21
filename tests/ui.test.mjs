@@ -1,0 +1,164 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { setTimeout as wait } from "node:timers/promises";
+const require = createRequire(import.meta.url);
+const { window } = new JSDOM("<div><main></main></div>", {
+  pretendToBeVisual: true,
+});
+const { document } = window;
+Object.assign(globalThis, {
+  window,
+  document,
+  IntersectionObserver: class {
+    observe() {}
+    disconnect() {}
+  },
+});
+const commands = new Map(),
+  events = {};
+class Plugin {
+  loadData() {
+    return {};
+  }
+  addCommand(c) {
+    commands.set(c.id, c);
+  }
+  removeCommand(id) {
+    commands.delete(id);
+  }
+  addSettingTab() {}
+  registerHoverLinkSource() {}
+  registerView(id, factory) {
+    this.factory = factory;
+  }
+  registerEvent() {}
+}
+class MarkdownView {}
+const api = {
+  Plugin,
+  MarkdownView,
+  ItemView: class {
+    constructor(leaf) {
+      this.contentEl = document.body.appendChild(
+        document.createElement("aside"),
+      );
+      this.contentEl.id = leaf.position;
+    }
+  },
+  PluginSettingTab: class {},
+};
+const Module = require("node:module"),
+  load = Module._load;
+Module._load = function (name, ...args) {
+  return name === "obsidian" ? api : load.call(this, name, ...args);
+};
+const channel = globalThis.MessageChannel;
+globalThis.MessageChannel = undefined;
+const Enhanced = require(
+  process.env.TEST_BUNDLE ? "../main.js" : "../src/main.tsx",
+).default;
+Module._load = load;
+globalThis.MessageChannel = channel;
+test("note switching, unresolved links, list, commands, theme inheritance and cleanup", async () => {
+  const css = document.createElement("style");
+  css.textContent = readFileSync("styles.css", "utf8");
+  document.head.append(css);
+  const plugin = new Enhanced();
+  const files = ["A", "B", "C"].map((path) => ({
+    path,
+    basename: path,
+    extension: "md",
+    stat: { mtime: 1 },
+  }));
+  const view = Object.assign(new MarkdownView(), {
+    file: files[0],
+    contentEl: document.querySelector("main"),
+  });
+  const on = (name, fn) => (events[name] = fn);
+  let pane;
+  function createLeaf(position) {
+    pane = {
+      position,
+      view: { getViewType: () => "empty" },
+      async setViewState() {
+        this.view = plugin.factory(this);
+      },
+    };
+    return pane;
+  }
+  plugin.app = {
+    workspace: {
+      on,
+      onLayoutReady: (fn) => fn(),
+      getActiveFile: () => view.file,
+      getActiveViewOfType: () => view,
+      detachLeavesOfType() {
+        pane?.view.contentEl.remove();
+        pane = null;
+      },
+      getLeftLeaf: () => createLeaf("left"),
+      getRightLeaf: () => createLeaf("right"),
+      getLeaf: createLeaf,
+      revealLeaf: async () => {},
+      getLeavesOfType: () => (pane ? [pane] : []),
+    },
+    vault: {
+      on,
+      getFiles: () => files,
+      getAbstractFileByPath: (path) => files.find((f) => f.path === path),
+    },
+    metadataCache: {
+      on,
+      getFileCache: () => null,
+      resolvedLinks: { A: { B: 1 } },
+      unresolvedLinks: { A: { 未作成: 1 } },
+    },
+  };
+  await plugin.onload();
+  await wait(150);
+  const query = (sel) => document.querySelector(sel);
+  assert.match(query(".thex-host").textContent, /発リンク/);
+  assert.match(query(".thex-host").textContent, /未作成/);
+  assert.equal(query(".thex-card strong").textContent, "B");
+  assert.equal(commands.get("toggle").name, "関連ノートの表示切替");
+  for (const [theme, color] of [
+    ["light", "white"],
+    ["dark", "black"],
+  ]) {
+    document.body.className = "theme-" + theme;
+    document.body.style.setProperty("--background-secondary", color);
+    assert.match(
+      window.getComputedStyle(query(".thex-card")).background,
+      /var\(--background-secondary\)|white|black/,
+    );
+  }
+  plugin.settings.language = "en";
+  plugin.settings.layout = "list";
+  plugin.saveData = async () => {};
+  plugin.changed("language");
+  await wait(150);
+  assert.match(query(".thex-list").textContent, /Outgoing/);
+  assert.equal(commands.get("toggle").name, "Toggle related notes");
+  for (const pos of ["top", "left", "right", "tab", "bottom"]) {
+    plugin.settings.position = pos;
+    plugin.changed("position");
+    await wait(140);
+    const host = query(".thex-host");
+    assert.equal(document.querySelectorAll(".thex-host").length, 1);
+    if (pos === "top") assert.equal(host.nextSibling, view.contentEl);
+    else if (pos === "bottom")
+      assert.equal(host.previousSibling, view.contentEl);
+    else assert.equal(host.parentElement.id, pos);
+  }
+  view.file = files[2];
+  events["file-open"](view.file);
+  assert.equal(query(".thex-card"), null);
+  await wait(150);
+  assert.match(query(".thex-host").textContent, /No related notes/);
+  plugin.onunload();
+  assert.equal(query(".thex-host"), null);
+  window.close();
+});

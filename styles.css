@@ -1,0 +1,112 @@
+.thex-host {
+  overflow: auto;
+  min-width: 0;
+  color: var(--text-normal);
+}
+.thex-host.thex-inline {
+  flex: 0 0 auto;
+  max-height: 36%;
+  min-height: 0;
+  border-block: 1px solid var(--background-modifier-border);
+}
+.thex-root {
+  padding: 10px;
+  font-size: var(--thex-bodySize);
+  overflow-wrap: anywhere;
+}
+.thex-root header {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.thex-root summary {
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--text-muted);
+}
+.thex-root .thex-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, var(--thex-width)), 1fr)
+  );
+  gap: var(--thex-gap);
+  align-items: start;
+}
+.thex-cards.thex-fixed-width .thex-grid {
+  grid-template-columns: repeat(auto-fill, min(100%, var(--thex-width)));
+}
+.thex-list .thex-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.thex-root .thex-card {
+  cursor: pointer;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--thex-padding);
+  background: var(--thex-background, var(--background-secondary));
+  border: var(--thex-stroke) solid
+    var(--thex-border, var(--background-modifier-border));
+  border-radius: var(--thex-radius);
+  box-shadow: inset 3px 0 var(--thex-accent, var(--interactive-accent));
+}
+.thex-cards.thex-fixed-height .thex-card {
+  height: var(--thex-height);
+}
+.thex-root .thex-card:is(:hover, :focus-visible) {
+  background: var(--thex-hover, var(--background-modifier-hover));
+}
+.thex-root .thex-out {
+  --thex-accent: var(--thex-outColor);
+}
+.thex-root .thex-back {
+  --thex-accent: var(--thex-backColor);
+}
+.thex-root .thex-via {
+  --thex-accent: var(--thex-viaColor);
+}
+.thex-root .thex-shared {
+  --thex-accent: var(--interactive-accent);
+}
+.thex-root .thex-label {
+  border-bottom: 2px solid var(--thex-accent);
+}
+.thex-root .thex-line,
+.thex-list .thex-card {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.thex-root .thex-line button {
+  margin-left: auto;
+}
+.thex-root strong {
+  font-size: var(--thex-titleSize);
+  color: var(--thex-titleColor, var(--text-normal));
+}
+.thex-root .thex-badge {
+  background: var(--thex-badge);
+  color: white;
+  padding: 1px 7px;
+  border-radius: 20px;
+}
+.thex-root img {
+  width: min(100%, var(--thex-imageSize));
+  height: var(--thex-imageSize);
+  object-fit: cover;
+  border-radius: 6px;
+  margin-top: 6px;
+}
+.thex-root time {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+.thex-root p {
+  margin: 6px 0;
+}
+.thex-root button {
+  white-space: normal;
+  height: auto;
+  max-width: 100%;
+  padding: 4px 6px;
+}
