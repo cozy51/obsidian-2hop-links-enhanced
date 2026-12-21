@@ -75,8 +75,11 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   }));
   const view = Object.assign(new MarkdownView(), {
     file: files[0],
+    getMode: () => "preview",
     contentEl: document.querySelector("main"),
   });
+  view.contentEl.innerHTML =
+    '<div class="markdown-preview-view"><div class="markdown-preview-sizer">本文</div></div>';
   const on = (name, fn) => (events[name] = fn);
   let pane;
   function createLeaf(position) {
@@ -150,9 +153,22 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
     assert.equal(document.querySelectorAll(".thex-host").length, 1);
     if (pos === "top") assert.equal(host.nextSibling, view.contentEl);
     else if (pos === "bottom")
-      assert.equal(host.previousSibling, view.contentEl);
+      assert.equal(host.previousSibling, query(".markdown-preview-sizer"));
     else assert.equal(host.parentElement.id, pos);
   }
+  assert.equal(
+    window.getComputedStyle(query(".thex-footer")).overflow,
+    "visible",
+  );
+  view.getMode = () => "source";
+  view.contentEl.innerHTML =
+    '<div class="markdown-source-view"><div class="cm-scroller"><div class="cm-sizer"><div class="cm-content">本文</div></div></div></div>';
+  await wait(150);
+  assert.equal(query(".cm-sizer").lastElementChild, query(".thex-footer"));
+  assert.equal(query(".cm-content").textContent, "本文");
+  query(".thex-footer").remove();
+  await wait(150);
+  assert.equal(document.querySelectorAll(".cm-sizer > .thex-footer").length, 1);
   view.file = files[2];
   events["file-open"](view.file);
   assert.equal(query(".thex-card"), null);

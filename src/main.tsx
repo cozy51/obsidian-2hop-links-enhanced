@@ -211,34 +211,71 @@ export default class Enhanced extends Plugin {
       this.render();
     }, 80);
   }
+  private footerObserver?: MutationObserver;
+
+  private footerTarget(view: MarkdownView) {
+    // Keep out of the virtualized preview sections and editable CM document.
+    const selector =
+      view.getMode() === "preview"
+        ? ".markdown-preview-view"
+        : ".markdown-source-view .cm-sizer";
+    return (
+      Array.from(view.contentEl.querySelectorAll<HTMLElement>(selector)).find(
+        (el) => !el.closest(".markdown-embed, .internal-embed, .cm-content"),
+      ) ?? null
+    );
+  }
+
   private render() {
     const w = this.app.workspace,
       file = this.file;
     const view = w.getActiveViewOfType(MarkdownView);
     const pane = w.getLeavesOfType(VIEW)[0]?.view;
-    const target = this.inline
-      ? view?.file === file
-        ? view?.contentEl
-        : null
-      : pane instanceof SeparatePaneView
-        ? pane.contentEl
-        : null;
-    if (!this.enabled || !file || !target) {
+    const bottom = this.settings.position === "bottom";
+    const top = this.settings.position === "top";
+    this.footerObserver?.disconnect();
+    this.footerObserver = undefined;
+    if (!this.enabled || !file || (this.inline && view?.file !== file)) {
       this.clear();
       return;
     }
+    const target = bottom
+      ? this.footerTarget(view)
+      : top
+        ? view.contentEl
+        : pane instanceof SeparatePaneView
+          ? pane.contentEl
+          : null;
+    if (!target) this.clear();
+    if (bottom) {
+      // Obsidian can recreate the scroll container on a mode change.
+      const Observer =
+        view.contentEl.ownerDocument.defaultView.MutationObserver;
+      this.footerObserver = new Observer((records) => {
+        if (this.host && records.every((r) => this.host.contains(r.target)))
+          return;
+        if (
+          this.footerTarget(view) !== target ||
+          (target && this.host?.parentElement !== target)
+        )
+          this.schedule();
+      });
+      this.footerObserver.observe(view.contentEl, {
+        childList: true,
+        subtree: true,
+      });
+    }
+    if (!target) return;
     if (
-      this.host?.parentElement !== (this.inline ? target.parentElement : target)
+      !this.host ||
+      this.host.parentElement !== (top ? target.parentElement : target)
     ) {
       this.clear();
       this.host = target.ownerDocument.createElement("div");
       this.host.className =
-        "thex-host " + (this.inline ? "thex-inline" : "thex-pane");
-      if (this.inline)
-        target.insertAdjacentElement(
-          this.settings.position === "top" ? "beforebegin" : "afterend",
-          this.host,
-        );
+        "thex-host " +
+        (bottom ? "thex-footer" : top ? "thex-inline" : "thex-pane");
+      if (top) target.before(this.host);
       else target.append(this.host);
     }
     ReactDOM.render(
@@ -259,6 +296,7 @@ export default class Enhanced extends Plugin {
     }
   }
   onunload() {
+    this.footerObserver?.disconnect();
     this.ready = false;
     window.clearTimeout(this.timer);
     this.clear();

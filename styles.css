@@ -9,6 +9,16 @@
   min-height: 0;
   border-block: 1px solid var(--background-modifier-border);
 }
+.thex-host.thex-footer {
+  overflow: visible;
+  max-height: none;
+  flex: none;
+  margin-block: 1.5em;
+  border-top: 1px solid var(--background-modifier-border);
+  white-space: normal;
+  cursor: auto;
+  font-family: var(--font-interface);
+}
 .thex-root {
   padding: 10px;
   font-size: var(--thex-bodySize);
