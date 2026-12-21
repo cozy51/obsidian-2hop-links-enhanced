@@ -65,6 +65,22 @@
 .thex-root .thex-card:is(:hover, :focus-visible) {
   background: var(--thex-hover, var(--background-modifier-hover));
 }
+@supports (background: color-mix(in srgb, blue, white)) {
+  .thex-root .thex-card {
+    --thex-base: var(--thex-background, var(--background-primary));
+    background: color-mix(
+      in srgb,
+      var(--thex-accent) var(--thex-tint, 12%),
+      var(--thex-base)
+    );
+  }
+  .thex-root .thex-card:is(:hover, :focus-visible) {
+    background: var(
+      --thex-hover,
+      color-mix(in srgb, var(--thex-accent) 21%, var(--thex-base))
+    );
+  }
+}
 .thex-root .thex-out {
   --thex-accent: var(--thex-outColor);
 }
