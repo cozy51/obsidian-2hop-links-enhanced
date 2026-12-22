@@ -1,9 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Menu, Modal, Notice, TFile, Platform } from "obsidian";
+import { Menu, Modal, Notice, TFile, Platform, FileView } from "obsidian";
 import { VIEW } from "./SeparatePaneView";
 import type Enhanced from "../main";
 import type { Row } from "../links";
 import { readPreview, thumbnail } from "../preview";
+import { LinkTypes } from "./LinkModals";
 
 export function open(
   p: Enhanced,
@@ -12,12 +13,18 @@ export function open(
 ) {
   const w = p.app.workspace;
   const leaf =
-    mode === "open" && p.source && p.source.view.getViewType() === "markdown"
+    mode === "open" && p.source && (p.source.view as FileView).file
       ? p.source
       : w.getLeaf(mode === "open" ? false : mode === "newTab" ? "tab" : mode);
   leaf
     .openFile(file)
-    .then(() => w.revealLeaf(leaf))
+    .then(() => {
+      // Files without a viewer (e.g. Office) open in the system's default
+      // application; do not leave the blank tab behind.
+      if (mode !== "open" && leaf.view?.getViewType() === "empty")
+        leaf.detach();
+      else return w.revealLeaf(leaf);
+    })
     .catch(p.error);
 }
 function routes(p: Enhanced, row: Row, el: HTMLElement) {
@@ -29,7 +36,19 @@ function routes(p: Enhanced, row: Row, el: HTMLElement) {
     route.forEach((path, i) => {
       const node = p.links.nodes.get(path);
       if (!node) return;
-      if (i) line.append(" → ");
+      if (i) {
+        const [a, b] = [
+          p.links.origin(route[i - 1], path, p.settings),
+          p.links.origin(path, route[i - 1], p.settings),
+        ];
+        if (p.settings.virtualMark && !a.normal && !b.normal) {
+          const arrow = doc.createElement("span");
+          arrow.className = "thex-virtual-arrow";
+          arrow.title = p.t("virtualLink");
+          arrow.textContent = " ⇢ ";
+          line.append(arrow);
+        } else line.append(" → ");
+      }
       const button = doc.createElement("button");
       button.textContent = node.title;
       button.title = path;
@@ -38,12 +57,27 @@ function routes(p: Enhanced, row: Row, el: HTMLElement) {
     });
   }
 }
+function VirtualBadge({
+  plugin: p,
+  origin,
+}: {
+  plugin: Enhanced;
+  origin: false | { normal: boolean; virtual: boolean };
+}) {
+  return origin && origin.virtual ? (
+    <span className="thex-virtual">
+      {p.t(origin.normal ? "bothShort" : "virtualShort")}
+    </span>
+  ) : null;
+}
 export default function LinkView({
   plugin: p,
+  root,
   row,
   revision,
 }: {
   plugin: Enhanced;
+  root: TFile;
   row: Row;
   revision: number;
 }) {
@@ -68,7 +102,7 @@ export default function LinkView({
       hoverParent: hoverParent.current,
       targetEl: target,
       linktext: f.path,
-      sourcePath: p.file?.path ?? "",
+      sourcePath: root.path,
     });
     // If Page Preview did not handle the hover, show a local text excerpt.
     if (hoverParent.current.hoverPopover || f.extension !== "md") return;
@@ -149,7 +183,15 @@ export default function LinkView({
   // Fill routes before paint so cards never flash empty or change height.
   useLayoutEffect(() => {
     if (routesEl.current) routes(p, row, routesEl.current);
-  }, [revision, row, s.paths]);
+  }, [revision, row, s.paths, s.virtualMark]);
+  const kinds = [...row.kinds];
+  const origins = {
+    out: row.kinds.has("out") && p.links.origin(root.path, f.path, s),
+    back: row.kinds.has("back") && p.links.origin(f.path, root.path, s),
+  };
+  const direct = Object.values(origins).filter(Boolean);
+  const virtualOnly =
+    s.virtualMark && direct.length > 0 && direct.every((o) => o && !o.normal);
   const image = visible && s.image && thumbnail(p.app, f);
   function menu(e: React.MouseEvent) {
     e.preventDefault();
@@ -169,7 +211,7 @@ export default function LinkView({
         })
         .catch(p.error);
     item("copy", () =>
-      copy(p.app.fileManager.generateMarkdownLink(f, p.file?.path ?? "")),
+      copy(p.app.fileManager.generateMarkdownLink(f, root.path)),
     );
     item("file", () => copy(f.path));
     // Notes related only by shared tags or properties have no link routes.
@@ -178,19 +220,30 @@ export default function LinkView({
         const m = new Modal(p.app);
         m.setTitle(t("paths"));
         routes(p, row, m.contentEl);
-        m.open();
+        p.show(m);
       });
+    if (row.count) item("linkType", () => p.show(new LinkTypes(p, root, row)));
+    item("showRelated", () => p.showRelated(f));
+    if (origins.out && origins.out.virtual)
+      item("removeOut", () =>
+        p.removeVirtual([{ source: root.path, target: f.path }]),
+      );
+    if (origins.back && origins.back.virtual)
+      item("removeBack", () =>
+        p.removeVirtual([{ source: f.path, target: root.path }]),
+      );
     item("hide", () => {
       s.hidden = [s.hidden, f.path].filter(Boolean).join("\n");
       p.changed("hidden");
     });
     menu.showAtMouseEvent(e.nativeEvent);
   }
-  const kinds = [...row.kinds];
   return (
     <article
       ref={ref}
-      className={"thex-card thex-" + kinds[0]}
+      className={
+        "thex-card thex-" + kinds[0] + (virtualOnly ? " thex-virtual-only" : "")
+      }
       tabIndex={0}
       aria-label={s.title ? undefined : row.title}
       onMouseEnter={preview}
@@ -218,6 +271,9 @@ export default function LinkView({
           kinds.map((k) => (
             <span key={k} className={"thex-label thex-" + k}>
               {t(k)}
+              {s.virtualMark && (k === "out" || k === "back") && (
+                <VirtualBadge plugin={p} origin={origins[k]} />
+              )}
             </span>
           ))}
         {s.hop && row.hop > 0 && (

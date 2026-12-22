@@ -1,7 +1,9 @@
+import type { VirtualLinks } from "../virtual";
 export const colors = {
   outColor: "#3276ce",
   backColor: "#198653",
   viaColor: "#d47a19",
+  virtualColor: "#b0428f",
   background: "",
   border: "",
   titleColor: "",
@@ -30,6 +32,7 @@ export const choices = {
   sort: ["name", "ctime", "mtime", "hop", "count", "random"],
   group: ["none", "kind", "hop", "folder"],
   exact: ["all", "1", "2", "3"],
+  scope: ["all", "normalOnly", "virtualOnly"],
 };
 export const DEFAULT_SETTINGS = {
   language: "ja",
@@ -42,6 +45,10 @@ export const DEFAULT_SETTINGS = {
   back: true,
   via: true,
   missing: true,
+  virtual: true,
+  showVirtual: true,
+  scope: "all",
+  virtualMark: true,
   tags: true,
   keys: "",
   property: "",
@@ -100,7 +107,11 @@ export function restore(data: Partial<Settings> | null) {
 }
 export async function saveSettings(plugin: {
   settings: Settings;
-  saveData: (s: Settings) => Promise<void>;
+  virtual?: VirtualLinks;
+  saveData: (s: unknown) => Promise<void>;
 }) {
-  await plugin.saveData({ ...plugin.settings });
+  await plugin.saveData({
+    ...plugin.settings,
+    ...(plugin.virtual && { virtualLinks: plugin.virtual.toJSON() }),
+  });
 }

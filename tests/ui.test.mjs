@@ -51,6 +51,8 @@ const api = {
     }
   },
   PluginSettingTab: class {},
+  Modal: class {},
+  TFile: class {},
 };
 const Module = require("node:module"),
   load = Module._load;
