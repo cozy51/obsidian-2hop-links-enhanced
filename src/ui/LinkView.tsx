@@ -213,7 +213,7 @@ export default function LinkView({
           •••
         </button>
       </div>
-      <div className="thex-line">
+      <div className="thex-line thex-meta">
         {s.kind &&
           kinds.map((k) => (
             <span key={k} className={"thex-label thex-" + k}>

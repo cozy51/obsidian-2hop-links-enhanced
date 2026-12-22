@@ -118,6 +118,22 @@
   flex-wrap: wrap;
   align-items: center;
 }
+/* Lists: title and date on the left, link types flush right, the rest below. */
+.thex-list .thex-meta {
+  order: 1;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+.thex-list .thex-meta :is(.thex-badge, .thex-topics) {
+  order: -1;
+}
+.thex-list .thex-card > :is(img, p, .thex-routes) {
+  order: 2;
+}
+.thex-list .thex-card > :is(p, .thex-routes) {
+  flex: 0 0 100%;
+  min-width: 0;
+}
 .thex-root .thex-line button {
   margin-left: auto;
 }
