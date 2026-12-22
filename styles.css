@@ -205,12 +205,6 @@
 .thex-host.thex-dock {
   background: var(--background-primary);
 }
-.thex-root .thex-add {
-  margin-left: 8px;
-  padding: 2px 8px;
-  line-height: 1.2;
-  cursor: pointer;
-}
 .thex-root .thex-virtual {
   margin-left: 4px;
   padding: 0 6px;
@@ -252,78 +246,6 @@
   color: var(--thex-virtualColor);
   font-weight: 700;
 }
-.thex-root .thex-broken button {
-  text-decoration: line-through;
-  color: var(--text-error);
-  margin: 0 6px 6px 0;
-}
-.thex-picker-bar {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-block: 8px;
-}
-.thex-picker-bar > input,
-.thex-picker-status {
-  flex: 1 1 0;
-  min-width: 0;
-}
-.thex-picker-bar > select {
-  flex: 0 1 auto;
-  max-width: 45%;
-}
-.thex-picker-list {
-  height: 50vh;
-  overflow: auto;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 6px;
-}
-.thex-picker-list > p {
-  padding: 0 10px;
-  color: var(--text-muted);
-}
-.thex-picker-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 10px;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-.thex-picker-row.is-active {
-  background: var(--background-modifier-hover);
-}
-.thex-picker-row[aria-selected="true"] {
-  background: var(--background-modifier-active-hover);
-  box-shadow: inset 3px 0 var(--interactive-accent);
-}
-.thex-picker-row[aria-selected="true"]::after {
-  content: "✓";
-  color: var(--text-accent);
-}
-.thex-picker-row[aria-disabled="true"] {
-  cursor: default;
-  opacity: 0.55;
-}
-.thex-picker-icon {
-  display: flex;
-  flex: none;
-}
-.thex-picker-text {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-.thex-picker-text small,
-.thex-picker-note,
-.thex-links-item small {
-  color: var(--text-muted);
-}
-.thex-picker-note {
-  flex: none;
-  font-size: var(--font-ui-smaller);
-}
 .thex-links-modal {
   overflow-wrap: anywhere;
 }
@@ -332,17 +254,5 @@
 }
 .thex-links-item small {
   display: block;
-}
-.thex-links-modal section {
-  margin-block: 12px;
-  border-top: 1px solid var(--background-modifier-border);
-}
-.thex-links-head {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.thex-links-head > :first-child {
-  flex: 1;
-  min-width: 0;
+  color: var(--text-muted);
 }

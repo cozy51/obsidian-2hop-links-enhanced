@@ -4,7 +4,7 @@ import { VIEW } from "./SeparatePaneView";
 import type Enhanced from "../main";
 import type { Row } from "../links";
 import { readPreview, thumbnail } from "../preview";
-import { LinkTypes } from "./LinkModals";
+import { LinkTypes } from "./LinkTypes";
 
 export function open(
   p: Enhanced,
@@ -37,11 +37,8 @@ function routes(p: Enhanced, row: Row, el: HTMLElement) {
       const node = p.links.nodes.get(path);
       if (!node) return;
       if (i) {
-        const [a, b] = [
-          p.links.origin(route[i - 1], path, p.settings),
-          p.links.origin(path, route[i - 1], p.settings),
-        ];
-        if (p.settings.virtualMark && !a.normal && !b.normal) {
+        const { virtual, virtualMark } = p.settings;
+        if (virtual && virtualMark && p.links.isVirtual(route[i - 1], path)) {
           const arrow = doc.createElement("span");
           arrow.className = "thex-virtual-arrow";
           arrow.title = p.t("virtualLink");
@@ -56,19 +53,6 @@ function routes(p: Enhanced, row: Row, el: HTMLElement) {
       line.append(button);
     });
   }
-}
-function VirtualBadge({
-  plugin: p,
-  origin,
-}: {
-  plugin: Enhanced;
-  origin: false | { normal: boolean; virtual: boolean };
-}) {
-  return origin && origin.virtual ? (
-    <span className="thex-virtual">
-      {p.t(origin.normal ? "bothShort" : "virtualShort")}
-    </span>
-  ) : null;
 }
 export default function LinkView({
   plugin: p,
@@ -183,15 +167,14 @@ export default function LinkView({
   // Fill routes before paint so cards never flash empty or change height.
   useLayoutEffect(() => {
     if (routesEl.current) routes(p, row, routesEl.current);
-  }, [revision, row, s.paths, s.virtualMark]);
+  }, [revision, row, s.paths]);
   const kinds = [...row.kinds];
-  const origins = {
-    out: row.kinds.has("out") && p.links.origin(root.path, f.path, s),
-    back: row.kinds.has("back") && p.links.origin(f.path, root.path, s),
-  };
-  const direct = Object.values(origins).filter(Boolean);
-  const virtualOnly =
-    s.virtualMark && direct.length > 0 && direct.every((o) => o && !o.normal);
+  // Only direct links: indirect ones are marked step by step in their routes.
+  const virtual =
+    s.virtual &&
+    s.virtualMark &&
+    (row.kinds.has("out") || row.kinds.has("back")) &&
+    p.links.isVirtual(root.path, f.path);
   const image = visible && s.image && thumbnail(p.app, f);
   function menu(e: React.MouseEvent) {
     e.preventDefault();
@@ -224,14 +207,6 @@ export default function LinkView({
       });
     if (row.count) item("linkType", () => p.show(new LinkTypes(p, root, row)));
     item("showRelated", () => p.showRelated(f));
-    if (origins.out && origins.out.virtual)
-      item("removeOut", () =>
-        p.removeVirtual([{ source: root.path, target: f.path }]),
-      );
-    if (origins.back && origins.back.virtual)
-      item("removeBack", () =>
-        p.removeVirtual([{ source: f.path, target: root.path }]),
-      );
     item("hide", () => {
       s.hidden = [s.hidden, f.path].filter(Boolean).join("\n");
       p.changed("hidden");
@@ -242,7 +217,7 @@ export default function LinkView({
     <article
       ref={ref}
       className={
-        "thex-card thex-" + kinds[0] + (virtualOnly ? " thex-virtual-only" : "")
+        "thex-card thex-" + kinds[0] + (virtual ? " thex-virtual-only" : "")
       }
       tabIndex={0}
       aria-label={s.title ? undefined : row.title}
@@ -271,8 +246,8 @@ export default function LinkView({
           kinds.map((k) => (
             <span key={k} className={"thex-label thex-" + k}>
               {t(k)}
-              {s.virtualMark && (k === "out" || k === "back") && (
-                <VirtualBadge plugin={p} origin={origins[k]} />
+              {virtual && (k === "out" || k === "back") && (
+                <span className="thex-virtual">{t("virtualShort")}</span>
               )}
             </span>
           ))}
@@ -304,9 +279,9 @@ export default function LinkView({
   // so that it stays in place when a fixed-height card scrolls.
   // The wrapper is always there: observers and focus rely on the same card.
   return (
-    <div className={"thex-item" + (virtualOnly ? " thex-phantom" : "")}>
+    <div className={"thex-item" + (virtual ? " thex-phantom" : "")}>
       {card}
-      {virtualOnly && (
+      {virtual && (
         <svg aria-hidden="true">
           <rect />
         </svg>

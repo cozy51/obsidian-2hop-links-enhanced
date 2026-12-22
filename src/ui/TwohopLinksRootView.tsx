@@ -5,7 +5,6 @@ import { colors, ranges } from "../settings";
 import { layers } from "../links";
 import type { Row } from "../links";
 import { displayName } from "../files";
-import { BrokenLinks } from "./LinkModals";
 import LinkView from "./LinkView";
 
 export default function Root({
@@ -37,39 +36,6 @@ export default function Root({
     if (!groups.has(label)) groups.set(label, []);
     groups.get(label)!.push(row);
   }
-  const use = layers(s);
-  // The headings carry the add buttons, so keep them even without results.
-  const headed = (["out", "back"] as const).filter(
-    (k) => s.virtual && s.group === "kind" && s[k],
-  );
-  const sections = [...groups];
-  for (const k of headed)
-    if (!groups.has(t(k))) {
-      // "out" goes first, "back" right after it (or first when "out" is off).
-      const out = sections.findIndex(([label]) => label === t("out"));
-      sections.splice(k === "back" ? out + 1 : 0, 0, [t(k), []]);
-    }
-  const adder = (k: "out" | "back", text = "") => (
-    <button
-      key={k}
-      className="thex-add"
-      aria-label={t(k === "out" ? "addOut" : "addBack")}
-      title={t(k === "out" ? "addOut" : "addBack")}
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        p.pickLinks(k, file);
-      }}
-    >
-      ＋{text}
-    </button>
-  );
-  const broken = use.virtual
-    ? [
-        ...(s.out ? (p.virtual.forward.get(file.path)?.keys() ?? []) : []),
-        ...(s.back ? (p.virtual.reverse.get(file.path)?.keys() ?? []) : []),
-      ].filter((path) => !p.exists(path))
-    : [];
   const style: Record<string, string> = {};
   for (const key of [...Object.keys(colors), ...Object.keys(ranges)]) {
     const value = s[key as keyof typeof s];
@@ -79,7 +45,7 @@ export default function Root({
   }
   const missing =
     s.missing &&
-    use.normal &&
+    layers(s).normal &&
     s.exact === "all" &&
     !s.tag &&
     !s.folder &&
@@ -101,14 +67,10 @@ export default function Root({
     >
       <header>
         {t("related")} · {displayName(file)}　{rows.length}/{total}
-        {s.virtual &&
-          (["out", "back"] as const)
-            .filter((k) => !headed.includes(k))
-            .map((k) => adder(k, " " + t(k)))}
       </header>
       {truncated && <small>{t("truncated")}</small>}
-      {!rows.length && !missing.length && !broken.length && <p>{t("empty")}</p>}
-      {sections.map(([label, items]) => {
+      {!rows.length && !missing.length && <p>{t("empty")}</p>}
+      {[...groups].map(([label, items]) => {
         const grid = (
           <div className="thex-grid" key="grid">
             {items.map((row) => (
@@ -126,30 +88,13 @@ export default function Root({
           <details key={label} open>
             <summary>
               {label} ({items.length})
-              {headed.filter((k) => t(k) === label).map((k) => adder(k))}
             </summary>
-            {items.length > 0 && grid}
+            {grid}
           </details>
         ) : (
           grid
         );
       })}
-      {!!broken.length && (
-        <details open className="thex-broken">
-          <summary>
-            {t("broken")} ({broken.length})
-          </summary>
-          {[...new Set(broken)].map((path) => (
-            <button
-              key={path}
-              title={t("brokenManage")}
-              onClick={() => p.show(new BrokenLinks(p))}
-            >
-              {path}
-            </button>
-          ))}
-        </details>
-      )}
       {!!missing.length && (
         <details>
           <summary>
