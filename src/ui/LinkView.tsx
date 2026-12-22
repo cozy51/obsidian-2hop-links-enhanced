@@ -37,7 +37,6 @@ function routes(p: Enhanced, row: Row, el: HTMLElement) {
       line.append(button);
     });
   }
-  if (row.shared.length) el.append(row.shared.join(" · "));
 }
 export default function LinkView({
   plugin: p,
@@ -175,12 +174,14 @@ export default function LinkView({
       copy(p.app.fileManager.generateMarkdownLink(f, p.file?.path ?? "")),
     );
     item("file", () => copy(f.path));
-    item("paths", () => {
-      const m = new Modal(p.app);
-      m.setTitle(t("paths"));
-      routes(p, row, m.contentEl);
-      m.open();
-    });
+    // Notes related only by shared tags or properties have no link routes.
+    if (row.count)
+      item("paths", () => {
+        const m = new Modal(p.app);
+        m.setTitle(t("paths"));
+        routes(p, row, m.contentEl);
+        m.open();
+      });
     item("hide", () => {
       s.hidden = [s.hidden, f.path].filter(Boolean).join("\n");
       p.changed("hidden");
@@ -228,16 +229,19 @@ export default function LinkView({
             {row.hop} {t("hop")}
           </span>
         )}
+        {row.shared.length > 0 && (
+          <span className="thex-topics">{row.shared.join(" · ")}</span>
+        )}
       </div>
       {image && <img loading="lazy" src={image} alt="" />}
       {s.preview && body && <p>{body}</p>}
       {s.mtime && (
         <time>{new Date(f.stat.mtime).toLocaleString(s.language)}</time>
       )}
-      {s.paths && (
+      {s.paths && row.count > 0 && (
         <details onToggle={(e) => expand(e.currentTarget.open)}>
           <summary>
-            {t("paths")} ({row.count + row.shared.length})
+            {t("paths")} ({row.count})
           </summary>
           <div ref={details} />
         </details>
