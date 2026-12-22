@@ -1,6 +1,6 @@
 {
   "name": "2hop-links-enhanced",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "関連ノートを最大3ホップまで探索し、経路付きで表示します。",
   "main": "main.js",
   "scripts": {
