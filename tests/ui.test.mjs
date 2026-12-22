@@ -69,7 +69,7 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   css.textContent = readFileSync("styles.css", "utf8");
   document.head.append(css);
   const plugin = new Enhanced();
-  const files = ["A", "B", "C"].map((path) => ({
+  const files = ["A", "B", "C", "D"].map((path) => ({
     path,
     basename: path,
     extension: "md",
@@ -126,7 +126,8 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
     },
     metadataCache: {
       on,
-      getFileCache: () => null,
+      getFileCache: (file) =>
+        "AD".includes(file.path) ? { tags: [{ tag: "#CFA" }] } : null,
       resolvedLinks: { A: { B: 1 } },
       unresolvedLinks: { A: { 未作成: 1 } },
     },
@@ -137,6 +138,14 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   assert.match(query(".thex-host").textContent, /Outgoing Link/);
   assert.match(query(".thex-host").textContent, /未作成/);
   assert.equal(query(".thex-card strong").textContent, "B");
+  const shared = query(".thex-card.thex-shared");
+  assert.equal(shared.querySelector("strong").textContent, "D");
+  assert.equal(shared.querySelector(".thex-topics").textContent, "#CFA");
+  assert.equal(shared.querySelector("details"), null);
+  assert.match(
+    query(".thex-card.thex-out summary").textContent,
+    /リンク経路 \(1\)/,
+  );
   assert.equal(commands.get("toggle").name, "関連ノートの表示切替");
   assert.equal(plugin.hoverOptions.defaultMod, false);
   const card = query(".thex-card");
