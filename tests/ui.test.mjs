@@ -134,7 +134,7 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   await plugin.onload();
   await wait(150);
   const query = (sel) => document.querySelector(sel);
-  assert.match(query(".thex-host").textContent, /発リンク/);
+  assert.match(query(".thex-host").textContent, /Outgoing Link/);
   assert.match(query(".thex-host").textContent, /未作成/);
   assert.equal(query(".thex-card strong").textContent, "B");
   assert.equal(commands.get("toggle").name, "関連ノートの表示切替");
@@ -171,7 +171,7 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   plugin.saveData = async () => {};
   plugin.changed("language");
   await wait(150);
-  assert.match(query(".thex-list").textContent, /Outgoing/);
+  assert.match(query(".thex-list").textContent, /Outgoing Link/);
   assert.equal(commands.get("toggle").name, "Toggle related notes");
   for (const pos of ["top", "left", "right", "tab", "bottom"]) {
     plugin.settings.position = pos;
