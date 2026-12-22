@@ -8,6 +8,8 @@ import { translator } from "./i18n";
 import { VIEW, SeparatePaneView } from "./ui/SeparatePaneView";
 import Root from "./ui/TwohopLinksRootView";
 
+const FOOTER_TARGET = "thex-has-footer";
+
 export default class Enhanced extends Plugin {
   settings = restore(null);
   links = new Links();
@@ -278,6 +280,8 @@ export default class Enhanced extends Plugin {
       if (top) target.before(this.host);
       else target.append(this.host);
     }
+    // Collapses the "scroll past end" space above the footer (see styles.css).
+    if (bottom) target.classList.add(FOOTER_TARGET);
     ReactDOM.render(
       <Root
         key={file.path}
@@ -291,6 +295,7 @@ export default class Enhanced extends Plugin {
   private clear() {
     if (this.host) {
       ReactDOM.unmountComponentAtNode(this.host);
+      this.host.parentElement?.classList.remove(FOOTER_TARGET);
       this.host.remove();
       this.host = null;
     }

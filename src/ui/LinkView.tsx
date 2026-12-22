@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Menu, Modal, Notice, TFile, Platform } from "obsidian";
 import { VIEW } from "./SeparatePaneView";
 import type Enhanced from "../main";
@@ -54,9 +54,7 @@ export default function LinkView({
   const cancelPreview = useRef(() => {});
   useEffect(() => () => cancelPreview.current(), [f]);
   function preview(e: React.MouseEvent<HTMLElement>) {
-    if (
-      (e.target as HTMLElement).closest(".thex-card button, .thex-card details")
-    )
+    if ((e.target as HTMLElement).closest(".thex-card button, .thex-routes"))
       return;
     cancelPreview.current();
     const target = e.currentTarget;
@@ -117,10 +115,9 @@ export default function LinkView({
     doc.addEventListener("scroll", cancel, true);
   }
   const ref = useRef<HTMLElement>(null),
-    details = useRef<HTMLDivElement>(null);
+    routesEl = useRef<HTMLDivElement>(null);
   const [visible, show] = useState(false),
     [body, setBody] = useState("");
-  const [expanded, expand] = useState(false);
   useEffect(() => {
     if (visible || (!s.preview && !s.image)) return;
     const observer = new IntersectionObserver(
@@ -149,9 +146,10 @@ export default function LinkView({
       current = false;
     };
   }, [visible, s.preview, s.length, f, f.stat.mtime]);
-  useEffect(() => {
-    if (expanded && details.current) routes(p, row, details.current);
-  }, [revision, expanded]);
+  // Fill routes before paint so cards never flash empty or change height.
+  useLayoutEffect(() => {
+    if (routesEl.current) routes(p, row, routesEl.current);
+  }, [revision, row, s.paths]);
   const image = visible && s.image && thumbnail(p.app, f);
   function menu(e: React.MouseEvent) {
     e.preventDefault();
@@ -204,9 +202,7 @@ export default function LinkView({
       }}
       onClick={(e) => {
         if (
-          !(e.target as HTMLElement).closest(
-            ".thex-card button, .thex-card details",
-          )
+          !(e.target as HTMLElement).closest(".thex-card button, .thex-routes")
         )
           open(p, f);
       }}
@@ -239,12 +235,12 @@ export default function LinkView({
         <time>{new Date(f.stat.mtime).toLocaleString(s.language)}</time>
       )}
       {s.paths && row.count > 0 && (
-        <details onToggle={(e) => expand(e.currentTarget.open)}>
-          <summary>
-            {t("paths")} ({row.count})
-          </summary>
-          <div ref={details} />
-        </details>
+        <div
+          className="thex-routes"
+          role="group"
+          aria-label={t("paths")}
+          ref={routesEl}
+        />
       )}
     </article>
   );

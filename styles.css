@@ -13,11 +13,25 @@
   overflow: visible;
   max-height: none;
   flex: none;
-  margin-block: 1.5em;
+  margin-block: 4px 1.5em;
   border-top: 1px solid var(--background-modifier-border);
   white-space: normal;
   cursor: auto;
   font-family: var(--font-interface);
+}
+/* Obsidian sets the "scroll past end" padding inline, so !important is needed. */
+.thex-has-footer > .markdown-preview-sizer,
+.thex-has-footer > .cm-content,
+.thex-has-footer > .cm-contentContainer > .cm-content {
+  padding-bottom: 0 !important;
+}
+.thex-has-footer > .cm-content,
+.thex-has-footer > .cm-contentContainer {
+  flex-grow: 0 !important;
+  min-height: 0 !important;
+}
+.thex-has-footer > .cm-contentContainer > .cm-content {
+  min-height: 0 !important;
 }
 .thex-root {
   padding: 10px;
@@ -127,6 +141,12 @@
 .thex-root time {
   color: var(--text-muted);
   font-size: 0.9em;
+}
+.thex-root .thex-routes {
+  margin-top: 4px;
+}
+.thex-root .thex-routes > div + div {
+  margin-top: 4px;
 }
 .thex-root p {
   margin: 6px 0;
