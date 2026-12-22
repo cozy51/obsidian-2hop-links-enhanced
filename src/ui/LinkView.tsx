@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Menu, Modal, Notice, TFile, Platform } from "obsidian";
 import { VIEW } from "./SeparatePaneView";
 import type Enhanced from "../main";
@@ -146,7 +146,8 @@ export default function LinkView({
       current = false;
     };
   }, [visible, s.preview, s.length, f, f.stat.mtime]);
-  useEffect(() => {
+  // Fill routes before paint so cards never flash empty or change height.
+  useLayoutEffect(() => {
     if (routesEl.current) routes(p, row, routesEl.current);
   }, [revision, row, s.paths]);
   const image = visible && s.image && thumbnail(p.app, f);

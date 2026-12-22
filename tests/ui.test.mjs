@@ -132,8 +132,16 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
       unresolvedLinks: { A: { 未作成: 1 } },
     },
   };
+  // Record routes as soon as the card is inserted, before passive effects run.
+  let firstRoutes;
+  const inserted = new window.MutationObserver(() => {
+    firstRoutes ??= document.querySelector(".thex-routes")?.textContent;
+  });
+  inserted.observe(document.body, { childList: true, subtree: true });
   await plugin.onload();
   await wait(150);
+  inserted.disconnect();
+  assert.equal(firstRoutes, "A → B");
   const query = (sel) => document.querySelector(sel);
   assert.match(query(".thex-host").textContent, /Outgoing Link/);
   assert.match(query(".thex-host").textContent, /未作成/);
