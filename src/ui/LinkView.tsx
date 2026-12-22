@@ -238,7 +238,7 @@ export default function LinkView({
     });
     menu.showAtMouseEvent(e.nativeEvent);
   }
-  return (
+  const card = (
     <article
       ref={ref}
       className={
@@ -299,5 +299,18 @@ export default function LinkView({
         />
       )}
     </article>
+  );
+  // CSS borders have no dash-dot-dot style. The outline sits outside the card
+  // so that it stays in place when a fixed-height card scrolls.
+  // The wrapper is always there: observers and focus rely on the same card.
+  return (
+    <div className={"thex-item" + (virtualOnly ? " thex-phantom" : "")}>
+      {card}
+      {virtualOnly && (
+        <svg aria-hidden="true">
+          <rect />
+        </svg>
+      )}
+    </div>
   );
 }
