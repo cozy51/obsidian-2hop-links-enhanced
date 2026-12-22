@@ -325,6 +325,8 @@ test("add from a PDF with the dialog, see both ends, remove, restart", async () 
   assert.equal(v.rebuilds(), rebuilds, "no index rebuild");
   assert.equal(v.plugin.links.reverse.get("a.pdf").size, 1);
   assert.equal($$(".thex-out.thex-virtual-only").length, 2);
+  assert.equal($$(".thex-phantom > .thex-out + svg rect").length, 2);
+  assert.equal($(".thex-back").closest(".thex-phantom"), null);
   assert.match($(".thex-out .thex-routes").textContent, /⇢/);
   assert.deepEqual(saved(v), [
     ["a.pdf", "試験/要領.md"],

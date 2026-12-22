@@ -219,8 +219,34 @@
   color: white;
   background: var(--thex-virtualColor);
 }
-.thex-root .thex-virtual-only {
-  border-style: dashed;
+/* Virtual links: phantom line (long dash, two dots) around the card. */
+.thex-root .thex-phantom {
+  position: relative;
+  min-width: 0;
+}
+.thex-root .thex-phantom > .thex-card {
+  border-color: transparent;
+}
+.thex-root .thex-phantom > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.thex-root .thex-phantom rect {
+  x: calc(var(--thex-stroke) / 2);
+  y: calc(var(--thex-stroke) / 2);
+  width: calc(100% - var(--thex-stroke));
+  height: calc(100% - var(--thex-stroke));
+  rx: max(0px, calc(var(--thex-radius) - var(--thex-stroke) / 2));
+  fill: none;
+  stroke: var(--thex-border, #666);
+  stroke-width: var(--thex-stroke);
+  stroke-dasharray: 18 4 3 4 3 4;
+}
+.theme-dark .thex-root .thex-phantom rect {
+  stroke: var(--thex-border, #888);
 }
 .thex-root .thex-virtual-arrow {
   color: var(--thex-virtualColor);
