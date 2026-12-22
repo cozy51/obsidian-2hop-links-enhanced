@@ -1,6 +1,5 @@
-import { Notice, PluginSettingTab, Setting } from "obsidian";
+import { PluginSettingTab, Setting } from "obsidian";
 import type Enhanced from "../main";
-import { BrokenLinks } from "../ui/LinkModals";
 import { colors, choices, ranges, Key } from "./index";
 export class TwohopSettingTab extends PluginSettingTab {
   constructor(private plugin: Enhanced) {
@@ -88,44 +87,7 @@ export class TwohopSettingTab extends PluginSettingTab {
     );
     section("virtualLink");
     el.createEl("p", { text: t("virtualHint") });
-    if (p.virtual.locked) el.createEl("p", { text: t("locked") });
     fields("virtual", "showVirtual", "scope", "virtualMark");
-    new Setting(el).setName(t("total")).setDesc(String(p.virtual.size));
-    new Setting(el)
-      .setName(t("broken"))
-      .setDesc(String(p.brokenLinks().length))
-      .addButton((b) =>
-        b
-          .setButtonText(t("brokenManage"))
-          .onClick(() => p.show(new BrokenLinks(p), () => this.display())),
-      );
-    new Setting(el)
-      .setName(t("exportJson"))
-      .setDesc(t("exportHint"))
-      .addButton((b) =>
-        b.setButtonText(t("exportJson")).onClick(() => p.exportLinks()),
-      );
-    new Setting(el)
-      .setName(t("importJson"))
-      .setDesc(t("importHint"))
-      .addButton((b) =>
-        b.setButtonText(t("importJson")).onClick(() => {
-          const input = el.ownerDocument.createElement("input");
-          input.type = "file";
-          input.accept = ".json,application/json";
-          input.onchange = async () => {
-            const file = input.files?.[0];
-            if (!file) return;
-            try {
-              p.importLinks(await file.text());
-              this.display();
-            } catch {
-              new Notice(t("importError"));
-            }
-          };
-          input.click();
-        }),
-      );
     section("filters");
     fields(
       "out",

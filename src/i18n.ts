@@ -93,7 +93,7 @@ const labels: Record<string, string> = {
   theme: "テーマの既定色|Theme default",
   virtual: "仮想リンク機能|Virtual links",
   virtualHint:
-    "元ファイルを変更せず、任意の形式のファイル同士をリンクします|Links files of any format without changing them",
+    "PDF・Excel など、自身にリンク情報を持てないファイルとのリンクを仮想リンクと呼びます。ノートの本文から自動で判定します|Links to files that cannot hold links themselves (PDF, Excel...). Detected automatically from your notes",
   showVirtual: "仮想リンクを表示|Show virtual links",
   virtualMark: "仮想リンクを識別表示|Mark virtual links",
   virtualColor: "仮想リンクの色|Virtual link color",
@@ -101,60 +101,11 @@ const labels: Record<string, string> = {
   normalOnly: "通常リンクのみ|Normal links only",
   virtualOnly: "仮想リンクのみ|Virtual links only",
   virtualShort: "仮想|Virtual",
-  bothShort: "通常＋仮想|Normal + virtual",
   normalLink: "通常リンク|Normal link",
   virtualLink: "仮想リンク|Virtual link",
-  created: "登録日時|Added",
-  addOut: "Outgoing Link を追加（仮想リンク）|Add outgoing link (virtual)",
-  addBack: "Back Link を追加（仮想リンク）|Add back link (virtual)",
-  removeOut: "仮想リンクを削除（Outgoing Link）|Remove virtual outgoing link",
-  removeBack: "仮想リンクを削除（Back Link）|Remove virtual back link",
   linkType: "リンクの種類を確認|Show link types",
   showRelated:
     "関連ファイルをサイドパネルに表示|Show related files in side panel",
-  added: "仮想リンクを追加しました|Virtual links added",
-  removed: "仮想リンクを削除しました|Virtual links removed",
-  duplicates: "重複（スキップ）|Duplicates skipped",
-  invalid: "無効（スキップ）|Invalid entries skipped",
-  skipped:
-    "自分自身へのリンクになるため変更しなかった件数|Left unchanged (would link to itself)",
-  locked:
-    "仮想リンクのデータを読み取れないため、保護しています。プラグインを更新してください|Virtual link data is unreadable and has been left untouched. Update the plugin",
-  search:
-    "ファイル名・フォルダ・拡張子で検索（空白区切り）|Search by name, folder or extension",
-  extension: "拡張子|Extension",
-  noExtension: "（拡張子なし）|(no extension)",
-  registered: "登録済み|Already added",
-  hasNormal: "通常リンクあり|Normal link exists",
-  selected: "選択中|Selected",
-  add: "追加|Add",
-  choose: "選択|Choose",
-  cancel: "キャンセル|Cancel",
-  pickHint:
-    "↑↓：移動　Shift+Enter：選択／解除　Enter：確定|↑↓ move, Shift+Enter select, Enter confirm",
-  noMatch: "一致するファイルはありません|No matching files",
-  moreMatches: "ほかの一致件数|More matches",
-  broken: "リンク切れ|Broken links",
-  brokenManage: "リンク切れの確認・整理|Review broken links",
-  brokenNone: "リンク切れはありません|No broken links",
-  brokenHint:
-    "見つからないファイルごとに表示します。ファイルが元の場所に戻ると自動で復帰します|Grouped by missing file. Links recover when the file returns",
-  relink: "再設定|Relink",
-  remove: "削除|Remove",
-  removeAll: "リンク切れをすべて削除|Remove all broken links",
-  confirmRemove:
-    "仮想リンクを削除しますか？（元ファイルは変更しません）|Remove these virtual links? Files are not changed.",
-  total: "登録リンク数|Registered links",
-  backup: "仮想リンクのバックアップ|Virtual link backup",
-  exportJson: "JSONエクスポート|Export JSON",
-  exportHint:
-    "Vault の直下に新しい JSON ファイルを保存します|Saves a new JSON file in the vault root",
-  exported: "保存しました|Saved",
-  importJson: "JSONインポート|Import JSON",
-  importHint:
-    "既存のリンクを残したまま統合します|Merges into the existing links",
-  importError:
-    "対応していない形式のため、取り込みませんでした|Not imported: unsupported format",
   listHint:
     "リストでも各表示項目を切り替えられます|Visibility settings also apply to lists",
 };

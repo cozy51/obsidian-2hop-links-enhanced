@@ -1,4 +1,3 @@
-import type { VirtualLinks } from "../virtual";
 export const colors = {
   outColor: "#3276ce",
   backColor: "#198653",
@@ -107,11 +106,14 @@ export function restore(data: Partial<Settings> | null) {
 }
 export async function saveSettings(plugin: {
   settings: Settings;
-  virtual?: VirtualLinks;
+  /** Links registered in v1.1.x. No longer used, but never thrown away. */
+  legacyLinks?: unknown;
   saveData: (s: unknown) => Promise<void>;
 }) {
   await plugin.saveData({
     ...plugin.settings,
-    ...(plugin.virtual && { virtualLinks: plugin.virtual.toJSON() }),
+    ...(plugin.legacyLinks !== undefined && {
+      virtualLinks: plugin.legacyLinks,
+    }),
   });
 }

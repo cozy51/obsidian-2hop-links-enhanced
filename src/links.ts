@@ -2,7 +2,6 @@ import type { CachedMetadata, TFile } from "obsidian";
 import type { Settings } from "./settings";
 import { shouldExcludePath } from "./utils";
 import { displayName } from "./files";
-import { VirtualLinks } from "./virtual";
 export const lines = (s: string) =>
   s
     .split(/\r?\n/)
@@ -39,32 +38,15 @@ type NodeInfo = {
   topics: Set<string>;
   title: string;
 };
-type Keys = Pick<ReadonlyMap<string, unknown>, "has" | "keys">;
-/** Lazy union, so that a visit to a hub never copies all of its neighbours. */
-class Union {
-  constructor(
-    private a?: Keys,
-    private b?: Keys,
-  ) {}
-  has(path: string) {
-    return !!(this.a?.has(path) || this.b?.has(path));
-  }
-  *[Symbol.iterator]() {
-    if (this.a) yield* this.a.keys();
-    if (this.b)
-      for (const path of this.b.keys()) if (!this.a?.has(path)) yield path;
-  }
-}
-/** Which kinds of links the settings allow to be shown and followed. */
+/** Which links the settings allow to be shown and followed. */
 export function layers(s: Settings) {
-  const enabled = s.virtual && s.showVirtual;
   return {
-    normal: !enabled || s.scope !== "virtualOnly",
-    virtual: enabled && s.scope !== "normalOnly",
+    normal: !s.virtual || !s.showVirtual || s.scope !== "virtualOnly",
+    // Without the feature, every link is a plain link.
+    virtual: !s.virtual || (s.showVirtual && s.scope !== "normalOnly"),
   };
 }
 export class Links {
-  constructor(readonly virtual = new VirtualLinks()) {}
   nodes = new Map<string, NodeInfo>();
   forward = new Map<string, Set<string>>();
   reverse = new Map<string, Set<string>>();
@@ -115,13 +97,16 @@ export class Links {
     );
     this.nodes.set(file.path, { file, tags, topics, title });
   }
-  /** Origin of the directed link, limited to what the settings show. */
-  origin(source: string, target: string, s: Settings) {
-    const use = layers(s);
-    return {
-      normal: use.normal && !!this.forward.get(source)?.has(target),
-      virtual: use.virtual && !!this.virtual.get(source, target),
-    };
+  private isNote(path: string) {
+    const ext = this.nodes.get(path)?.file.extension ?? path.split(".").pop();
+    return /^(md|canvas)$/i.test(ext ?? "");
+  }
+  /**
+   * A link is virtual when a file at either end cannot hold links itself
+   * (PDF, Office, images...), so that only the other file knows about it.
+   */
+  isVirtual(a: string, b: string) {
+    return !this.isNote(a) || !this.isNote(b);
   }
   search(root: string, s: Settings) {
     const use = layers(s);
@@ -182,18 +167,15 @@ export class Links {
     // Breadth first, keeping distinct simple paths. Charge even rejected edges.
     outer: for (const route of queue) {
       const from = route[route.length - 1],
-        out = new Union(
-          use.normal ? this.forward.get(from) : undefined,
-          use.virtual ? this.virtual.forward.get(from) : undefined,
-        ),
-        back = new Union(
-          use.normal ? this.reverse.get(from) : undefined,
-          use.virtual ? this.virtual.reverse.get(from) : undefined,
-        );
+        out = this.forward.get(from),
+        back = this.reverse.get(from);
       for (const neighbors of [out, back]) {
+        if (!neighbors) continue;
         for (const path of neighbors) {
           if (--remaining < 0) break outer;
-          if ((neighbors === back && out.has(path)) || route.includes(path))
+          if ((neighbors === back && out?.has(path)) || route.includes(path))
+            continue;
+          if (!(this.isVirtual(from, path) ? use.virtual : use.normal))
             continue;
           const node = this.nodes.get(path);
           if (!node || !allowed(path, node)) continue;
@@ -203,8 +185,8 @@ export class Links {
           if (route.length > 1) {
             if (s.via) add(path, node, "via", next);
           } else {
-            const outgoing = s.out && out.has(path),
-              incoming = s.back && back.has(path);
+            const outgoing = s.out && out?.has(path),
+              incoming = s.back && back?.has(path);
             if (outgoing) add(path, node, "out", next);
             if (incoming) add(path, node, "back", outgoing ? undefined : next);
           }

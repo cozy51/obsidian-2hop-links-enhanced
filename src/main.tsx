@@ -11,9 +11,6 @@ import {
 import React from "react";
 import ReactDOM from "react-dom";
 import { Links } from "./links";
-import { VirtualLinks } from "./virtual";
-import { displayName } from "./files";
-import { FilePicker } from "./ui/FilePicker";
 import { TwohopSettingTab } from "./settings/TwohopSettingTab";
 import { restore, saveSettings, Key } from "./settings";
 import { translator } from "./i18n";
@@ -22,12 +19,12 @@ import Root from "./ui/TwohopLinksRootView";
 
 const FOOTER_TARGET = "thex-has-footer";
 type Slot = "inline" | "pane";
-type Pair = { source: string; target: string };
 
 export default class Enhanced extends Plugin {
   settings = restore(null);
-  virtual = new VirtualLinks();
-  links = new Links(this.virtual);
+  links = new Links();
+  /** Links registered in v1.1.x: unused, but always saved back. */
+  legacyLinks: unknown;
   source: WorkspaceLeaf | null = null;
   file: TFile | null = null;
   /** File picked explicitly for the pane; the active file otherwise. */
@@ -71,7 +68,7 @@ export default class Enhanced extends Plugin {
   private restoreData(data: Record<string, unknown> | null) {
     // Keep the object: open setting tabs hold a reference to it.
     Object.assign(this.settings, restore(data));
-    this.virtual.load(data?.virtualLinks);
+    this.legacyLinks = data?.virtualLinks ?? this.legacyLinks;
   }
   /** Called when a sync service replaces data.json. */
   async onExternalSettingsChange() {
@@ -84,118 +81,20 @@ export default class Enhanced extends Plugin {
     }
     if (!data) return;
     const { position } = this.settings;
-    // An older plugin version on another device drops the links it doesn't
-    // know about. Absence is therefore never treated as deletion.
-    const dropped =
-      !("virtualLinks" in data) &&
-      (this.virtual.size > 0 || this.virtual.locked) &&
-      this.virtual.toJSON();
-    this.restoreData(dropped ? { ...data, virtualLinks: dropped } : data);
-    if (dropped) this.persist();
+    this.restoreData(data);
+    // v1.0.x on another device drops them; put them back before a restart.
+    if (!("virtualLinks" in data) && this.legacyLinks !== undefined)
+      this.persist();
     this.commands(true);
     if (!this.ready) return;
     this.rebuild();
     if (position !== this.settings.position) this.place(true).catch(this.error);
   }
 
-  exists(path: string) {
-    return !!this.app.vault.getAbstractFileByPath(path);
-  }
-  brokenLinks() {
-    return this.virtual.broken((path) => this.exists(path));
-  }
-  show(modal: Modal, onClose?: () => void) {
+  show(modal: Modal) {
     this.modals = this.modals.filter((m) => m.containerEl.isConnected);
     this.modals.push(modal);
-    if (onClose) {
-      const close = modal.onClose;
-      modal.onClose = () => {
-        close.call(modal);
-        onClose();
-      };
-    }
     modal.open();
-  }
-  private unlocked() {
-    if (this.virtual.locked) new Notice(this.t("locked"));
-    return !this.virtual.locked;
-  }
-  private edited(...messages: [key: string, count: number][]) {
-    this.persist();
-    this.schedule();
-    new Notice(messages.map(([k, n]) => this.t(k) + ": " + n).join("\n"));
-  }
-  pickLinks(direction: "out" | "back", file: TFile) {
-    if (!this.unlocked()) return;
-    const pair = (other: TFile): Pair =>
-      direction === "out"
-        ? { source: file.path, target: other.path }
-        : { source: other.path, target: file.path };
-    this.show(
-      new FilePicker(this, {
-        title:
-          this.t(direction === "out" ? "addOut" : "addBack") +
-          ": " +
-          displayName(file),
-        multiple: true,
-        exclude: (other) => other.path === file.path,
-        registered: (other) => {
-          const { source, target } = pair(other);
-          return !!this.virtual.get(source, target);
-        },
-        note: (other) => {
-          const { source, target } = pair(other);
-          return this.links.forward.get(source)?.has(target)
-            ? this.t("hasNormal")
-            : "";
-        },
-        onChoose: (files) => this.addVirtual(files.map(pair)),
-      }),
-    );
-  }
-  addVirtual(pairs: Pair[]) {
-    if (!this.unlocked()) return;
-    this.edited([
-      "added",
-      pairs.filter((l) => this.virtual.add(l.source, l.target)).length,
-    ]);
-  }
-  /** Only ever edits plugin data; neither linked file is touched. */
-  removeVirtual(pairs: Pair[]) {
-    if (!this.unlocked()) return;
-    this.edited([
-      "removed",
-      pairs.filter((l) => this.virtual.remove(l.source, l.target)).length,
-    ]);
-  }
-  relink(missing: string, file: TFile) {
-    if (!this.unlocked()) return;
-    const { changed, skipped } = this.virtual.rename(missing, file.path);
-    this.edited(
-      ["relink", changed],
-      ...(skipped ? ([["skipped", skipped]] as [string, number][]) : []),
-    );
-  }
-  async exportLinks() {
-    try {
-      if (!this.unlocked()) return;
-      const stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 17);
-      const path = "2hop-virtual-links-" + stamp + ".json";
-      await this.app.vault.create(path, this.virtual.export());
-      new Notice(this.t("exported") + ": " + path);
-    } catch {
-      this.error();
-    }
-  }
-  importLinks(json: string) {
-    if (!this.unlocked()) return;
-    const { added, duplicates, invalid } = this.virtual.import(json);
-    this.edited(
-      ["added", added],
-      ["duplicates", duplicates],
-      ["invalid", invalid],
-      ["broken", this.brokenLinks().length],
-    );
   }
   /** Shows any file in the pane, even one that Obsidian cannot open. */
   async showRelated(file: TFile) {
@@ -219,24 +118,16 @@ export default class Enhanced extends Plugin {
         },
       });
     }
-    for (const [id, run] of [
-      ["addOut", (f: TFile) => this.pickLinks("out", f)],
-      ["addBack", (f: TFile) => this.pickLinks("back", f)],
-      ["showRelated", (f: TFile) => this.showRelated(f)],
-    ] as const) {
-      if (replace) this.removeCommand(id);
-      this.addCommand({
-        id,
-        name: this.t(id),
-        checkCallback: (checking) => {
-          const file = this.focus ?? this.file;
-          if (!file || (id !== "showRelated" && !this.settings.virtual))
-            return false;
-          if (!checking) run(file);
-          return true;
-        },
-      });
-    }
+    if (replace) this.removeCommand("showRelated");
+    this.addCommand({
+      id: "showRelated",
+      name: this.t("showRelated"),
+      checkCallback: (checking) => {
+        const file = this.focus ?? this.file;
+        if (file && !checking) this.showRelated(file);
+        return !!file;
+      },
+    });
   }
   async onload() {
     this.restoreData(await this.loadData());
@@ -264,15 +155,12 @@ export default class Enhanced extends Plugin {
       this.registerEvent(
         w.on("file-menu", (menu, file) => {
           if (!(file instanceof TFile)) return;
-          const item = (id: string, icon: string, run: () => void) =>
-            menu.addItem((i) =>
-              i.setTitle(this.t(id)).setIcon(icon).onClick(run),
-            );
-          if (this.settings.virtual) {
-            item("addOut", "link", () => this.pickLinks("out", file));
-            item("addBack", "link", () => this.pickLinks("back", file));
-          }
-          item("showRelated", "network", () => this.showRelated(file));
+          menu.addItem((i) =>
+            i
+              .setTitle(this.t("showRelated"))
+              .setIcon("network")
+              .onClick(() => this.showRelated(file)),
+          );
         }),
       );
       this.registerEvent(w.on("layout-change", () => this.schedule()));
@@ -291,7 +179,6 @@ export default class Enhanced extends Plugin {
       );
       this.registerEvent(
         vault.on("delete", (file) => {
-          // Virtual links stay: the file may come back (sync, undo).
           this.links.remove(file.path);
           if (file === this.focus) this.focus = null;
           if (file === this.file) {
@@ -303,11 +190,6 @@ export default class Enhanced extends Plugin {
       );
       this.registerEvent(
         vault.on("rename", (file, old) => {
-          if (
-            this.virtual.rename(old, file.path, !(file instanceof TFile))
-              .changed
-          )
-            this.persist();
           if (file instanceof TFile) {
             this.links.remove(old);
             this.index(file);
@@ -385,7 +267,7 @@ export default class Enhanced extends Plugin {
     this.schedule();
   }
   private rebuild() {
-    this.links = new Links(this.virtual);
+    this.links = new Links();
     const id = ++this.generation,
       files = this.app.vault.getFiles();
     let i = 0;
