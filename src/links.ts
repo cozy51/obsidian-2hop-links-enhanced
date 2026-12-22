@@ -1,6 +1,8 @@
 import type { CachedMetadata, TFile } from "obsidian";
 import type { Settings } from "./settings";
 import { shouldExcludePath } from "./utils";
+import { displayName } from "./files";
+import { VirtualLinks } from "./virtual";
 export const lines = (s: string) =>
   s
     .split(/\r?\n/)
@@ -37,7 +39,32 @@ type NodeInfo = {
   topics: Set<string>;
   title: string;
 };
+type Keys = Pick<ReadonlyMap<string, unknown>, "has" | "keys">;
+/** Lazy union, so that a visit to a hub never copies all of its neighbours. */
+class Union {
+  constructor(
+    private a?: Keys,
+    private b?: Keys,
+  ) {}
+  has(path: string) {
+    return !!(this.a?.has(path) || this.b?.has(path));
+  }
+  *[Symbol.iterator]() {
+    if (this.a) yield* this.a.keys();
+    if (this.b)
+      for (const path of this.b.keys()) if (!this.a?.has(path)) yield path;
+  }
+}
+/** Which kinds of links the settings allow to be shown and followed. */
+export function layers(s: Settings) {
+  const enabled = s.virtual && s.showVirtual;
+  return {
+    normal: !enabled || s.scope !== "virtualOnly",
+    virtual: enabled && s.scope !== "normalOnly",
+  };
+}
 export class Links {
+  constructor(readonly virtual = new VirtualLinks()) {}
   nodes = new Map<string, NodeInfo>();
   forward = new Map<string, Set<string>>();
   reverse = new Map<string, Set<string>>();
@@ -79,7 +106,7 @@ export class Links {
         if (value != null && typeof value !== "object" && String(value).trim())
           topics.add(key + " = " + value);
     }
-    const title = String((s.property && fm[s.property]) || file.basename);
+    const title = String((s.property && fm[s.property]) || displayName(file));
     this.replace(
       this.topics,
       file.path,
@@ -88,11 +115,20 @@ export class Links {
     );
     this.nodes.set(file.path, { file, tags, topics, title });
   }
+  /** Origin of the directed link, limited to what the settings show. */
+  origin(source: string, target: string, s: Settings) {
+    const use = layers(s);
+    return {
+      normal: use.normal && !!this.forward.get(source)?.has(target),
+      virtual: use.virtual && !!this.virtual.get(source, target),
+    };
+  }
   search(root: string, s: Settings) {
+    const use = layers(s);
     const rows = new Map<string, Row>(),
       queue = [[root]];
-    const excluded = lines(s.excludePaths).map((p) =>
-      p.endsWith("/") || /\.(md|canvas)$/i.test(p) ? p : p + "/",
+    const excluded = lines(s.excludePaths).flatMap((p) =>
+      p.endsWith("/") ? [p] : [p, p + "/"],
     );
     const banned = lines(s.excludeTags).map((v) =>
       v.replace(/^#/, "").replace(/\/$/, ""),
@@ -113,7 +149,7 @@ export class Links {
         folder = file.parent?.path ?? "/";
       if (
         hidden.has(path) ||
-        !contains(file.basename, s.name) ||
+        !contains(displayName(file), s.name) ||
         !contains(folder, s.folder) ||
         (s.tag && !tags.some((tag) => contains(tag, s.tag.replace(/^#/, ""))))
       )
@@ -146,13 +182,18 @@ export class Links {
     // Breadth first, keeping distinct simple paths. Charge even rejected edges.
     outer: for (const route of queue) {
       const from = route[route.length - 1],
-        out = this.forward.get(from),
-        back = this.reverse.get(from);
+        out = new Union(
+          use.normal ? this.forward.get(from) : undefined,
+          use.virtual ? this.virtual.forward.get(from) : undefined,
+        ),
+        back = new Union(
+          use.normal ? this.reverse.get(from) : undefined,
+          use.virtual ? this.virtual.reverse.get(from) : undefined,
+        );
       for (const neighbors of [out, back]) {
-        if (!neighbors) continue;
         for (const path of neighbors) {
           if (--remaining < 0) break outer;
-          if ((neighbors === back && out?.has(path)) || route.includes(path))
+          if ((neighbors === back && out.has(path)) || route.includes(path))
             continue;
           const node = this.nodes.get(path);
           if (!node || !allowed(path, node)) continue;
@@ -162,15 +203,15 @@ export class Links {
           if (route.length > 1) {
             if (s.via) add(path, node, "via", next);
           } else {
-            const outgoing = s.out && out?.has(path),
-              incoming = s.back && back?.has(path);
+            const outgoing = s.out && out.has(path),
+              incoming = s.back && back.has(path);
             if (outgoing) add(path, node, "out", next);
             if (incoming) add(path, node, "back", outgoing ? undefined : next);
           }
         }
       }
     }
-    if (s.exact === "all" && remaining > 0) {
+    if (s.exact === "all" && use.normal && remaining > 0) {
       shared: for (const topic of this.nodes.get(root)?.topics ?? []) {
         if (topic.startsWith("#") && !s.tags) continue;
         for (const path of this.topics.get(topic) ?? []) {

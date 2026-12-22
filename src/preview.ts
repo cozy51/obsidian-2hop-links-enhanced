@@ -1,4 +1,5 @@
 import type { App, TFile } from "obsidian";
+import { isImage } from "./files";
 export async function readPreview(app: App, file: TFile, length: number) {
   if (file.stat.size > 1000000 || file.extension !== "md") return "";
   const content = await app.vault.cachedRead(file);
@@ -17,11 +18,11 @@ export async function readPreview(app: App, file: TFile, length: number) {
     .join("");
 }
 export function thumbnail(app: App, file: TFile) {
+  if (isImage(file)) return app.vault.getResourcePath(file);
   for (const embed of app.metadataCache.getFileCache(file)?.embeds ?? []) {
     if (/^[a-z]+:|^\/\//i.test(embed.link)) continue;
     const image = app.metadataCache.getFirstLinkpathDest(embed.link, file.path);
-    if (image && /^(png|bmp|jpg|jpeg|gif|webp|avif)$/i.test(image.extension))
-      return app.vault.getResourcePath(image);
+    if (image && isImage(image)) return app.vault.getResourcePath(image);
   }
 }
 export function shortenExternalLinkInPreview(content: string): string {
