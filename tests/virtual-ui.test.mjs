@@ -327,6 +327,16 @@ test("add from a PDF with the dialog, see both ends, remove, restart", async () 
   assert.equal($$(".thex-out.thex-virtual-only").length, 2);
   assert.equal($$(".thex-phantom > .thex-out + svg rect").length, 2);
   assert.equal($(".thex-back").closest(".thex-phantom"), null);
+  // Replacing the card would leave its visibility observer on a dead node.
+  const card = $(".thex-out.thex-virtual-only");
+  for (const mark of [false, true]) {
+    v.plugin.settings.virtualMark = mark;
+    v.plugin.changed("virtualMark");
+    await wait(120);
+    assert(card.isConnected, "the card element is kept");
+    assert.equal(!!card.closest(".thex-phantom"), mark);
+    assert.equal($$(".thex-phantom rect").length, mark ? 2 : 0);
+  }
   assert.match($(".thex-out .thex-routes").textContent, /⇢/);
   assert.deepEqual(saved(v), [
     ["a.pdf", "試験/要領.md"],

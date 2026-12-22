@@ -219,11 +219,11 @@
   color: white;
   background: var(--thex-virtualColor);
 }
-/* Virtual links: phantom line (long dash, two dots) around the card. */
-.thex-root .thex-phantom {
+.thex-root .thex-item {
   position: relative;
   min-width: 0;
 }
+/* Virtual links: phantom line (long dash, two dots) around the card. */
 .thex-root .thex-phantom > .thex-card {
   border-color: transparent;
 }
