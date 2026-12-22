@@ -75,10 +75,12 @@
   overflow: auto;
   padding: var(--thex-padding);
   background: var(--thex-background, var(--background-secondary));
-  border: var(--thex-stroke) solid
-    var(--thex-border, var(--background-modifier-border));
+  border: var(--thex-stroke) solid var(--thex-border, #666);
   border-radius: var(--thex-radius);
   box-shadow: inset 3px 0 var(--thex-accent, var(--interactive-accent));
+}
+.theme-dark .thex-root .thex-card {
+  border-color: var(--thex-border, #888);
 }
 .thex-cards.thex-fixed-height .thex-card {
   height: var(--thex-height);
