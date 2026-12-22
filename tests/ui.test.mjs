@@ -141,11 +141,12 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   const shared = query(".thex-card.thex-shared");
   assert.equal(shared.querySelector("strong").textContent, "D");
   assert.equal(shared.querySelector(".thex-topics").textContent, "#CFA");
-  assert.equal(shared.querySelector("details"), null);
-  assert.match(
-    query(".thex-card.thex-out summary").textContent,
-    /リンク経路 \(1\)/,
-  );
+  assert.equal(shared.querySelector(".thex-routes"), null);
+  const out = query(".thex-card.thex-out");
+  assert.equal(out.querySelector(".thex-routes").textContent, "A → B");
+  assert.doesNotMatch(out.textContent, /リンク経路/);
+  // jsdom does not let !important override inline styles; check the hook only.
+  assert.ok(query(".thex-has-footer > .markdown-preview-sizer"));
   assert.equal(commands.get("toggle").name, "関連ノートの表示切替");
   assert.equal(plugin.hoverOptions.defaultMod, false);
   const card = query(".thex-card");
@@ -160,7 +161,7 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   assert.equal(query(".thex-hover-preview"), null);
   query(".thex-card strong").click();
   assert.deepEqual(opened, ["B"]);
-  query(".thex-card summary").dispatchEvent(
+  query(".thex-card .thex-routes").dispatchEvent(
     new window.MouseEvent("click", { bubbles: true }),
   );
   assert.deepEqual(opened, ["B"]);
@@ -188,6 +189,7 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
     await wait(140);
     const host = query(".thex-host");
     assert.equal(document.querySelectorAll(".thex-host").length, 1);
+    assert.equal(!!query(".thex-has-footer"), pos === "bottom");
     if (pos === "top") assert.equal(host.nextSibling, view.contentEl);
     else if (pos === "bottom")
       assert.equal(host.previousSibling, query(".markdown-preview-sizer"));
@@ -203,6 +205,8 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   await wait(150);
   assert.equal(query(".cm-sizer").lastElementChild, query(".thex-footer"));
   assert.equal(query(".cm-content").textContent, "本文");
+  // jsdom does not let !important override inline styles; check the hook only.
+  assert.ok(query(".thex-has-footer > .cm-content"));
   query(".thex-footer").remove();
   await wait(150);
   assert.equal(document.querySelectorAll(".cm-sizer > .thex-footer").length, 1);
@@ -213,5 +217,6 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   assert.match(query(".thex-host").textContent, /No related notes/);
   plugin.onunload();
   assert.equal(query(".thex-host"), null);
+  assert.equal(query(".thex-has-footer"), null);
   window.close();
 });
