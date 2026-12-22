@@ -31,7 +31,8 @@
 .thex-root summary {
   cursor: pointer;
   padding: 6px 0;
-  color: var(--text-muted);
+  color: var(--text-normal);
+  font-size: 1.15em;
 }
 .thex-root .thex-grid {
   display: grid;

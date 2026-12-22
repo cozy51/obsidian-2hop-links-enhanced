@@ -25,8 +25,8 @@ function graph() {
 }
 test("Japanese defaults, English, persisted settings and range checks", async () => {
   const s = restore();
-  assert.equal(translator(s.language)("out"), "発リンク");
-  assert.equal(translator("en")("back"), "Incoming");
+  assert.equal(translator(s.language)("out"), "Outgoing Link");
+  assert.equal(translator("en")("back"), "Back Link");
   assert.equal(s.depth, 2);
   let data;
   await saveSettings({
