@@ -13,11 +13,17 @@
   overflow: visible;
   max-height: none;
   flex: none;
-  margin-block: 4px 1.5em;
+  margin-block: 4px 0;
+  padding-bottom: 1em;
+  /* Translucent black darkens whatever background the theme uses. */
+  background-color: rgba(0, 0, 0, 0.06);
   border-top: 1px solid var(--background-modifier-border);
   white-space: normal;
   cursor: auto;
   font-family: var(--font-interface);
+}
+.theme-dark .thex-host.thex-footer {
+  background-color: rgba(0, 0, 0, 0.25);
 }
 /* Obsidian sets the "scroll past end" padding inline, so !important is needed. */
 .thex-has-footer > .markdown-preview-sizer,
