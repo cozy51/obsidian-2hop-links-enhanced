@@ -82,6 +82,9 @@ export default class Enhanced extends Plugin {
     if (!data) return;
     const { position } = this.settings;
     this.restoreData(data);
+    // v1.0.x on another device drops them; put them back before a restart.
+    if (!("virtualLinks" in data) && this.legacyLinks !== undefined)
+      this.persist();
     this.commands(true);
     if (!this.ready) return;
     this.rebuild();

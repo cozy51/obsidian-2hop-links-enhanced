@@ -367,10 +367,16 @@ test("panel for files that Obsidian cannot open, rename and sync", async () => {
   await wait(120);
   assert.match($(".thex-footer .thex-out").textContent, /z\.xlsx/);
   const settings = v.plugin.settings;
+  // Data synced from a version that does not know the v1.1 links.
+  const legacy = { version: 1, links: [] };
+  v.disk.json = JSON.stringify({ virtualLinks: legacy });
+  await v.plugin.onExternalSettingsChange();
   v.disk.json = JSON.stringify({ depth: 3 });
   await v.plugin.onExternalSettingsChange();
   assert.equal(v.plugin.settings, settings);
   assert.equal(settings.depth, 3);
+  await wait(10);
+  assert.deepEqual(JSON.parse(v.disk.json).virtualLinks, legacy);
   v.disk.json = "{broken";
   await v.plugin.onExternalSettingsChange();
   assert.equal(settings.depth, 3);
