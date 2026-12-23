@@ -145,7 +145,7 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   inserted.disconnect();
   assert.equal(firstRoutes, "A → B");
   const query = (sel) => document.querySelector(sel);
-  assert.match(query(".thex-host").textContent, /Outgoing Link/);
+  assert.match(query(".thex-host").textContent, /Out Link/);
   assert.match(query(".thex-host").textContent, /未作成/);
   assert.equal(query(".thex-card strong").textContent, "B");
   const shared = query(".thex-card.thex-shared");
@@ -191,7 +191,7 @@ test("note switching, unresolved links, list, commands, theme inheritance and cl
   plugin.saveData = async () => {};
   plugin.changed("language");
   await wait(150);
-  assert.match(query(".thex-list").textContent, /Outgoing Link/);
+  assert.match(query(".thex-list").textContent, /Out Link/);
   assert.equal(commands.get("toggle").name, "Toggle related notes");
   for (const pos of ["top", "left", "right", "tab", "bottom"]) {
     plugin.settings.position = pos;
