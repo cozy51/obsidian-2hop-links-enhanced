@@ -4,7 +4,19 @@ Obsidian で今開いているファイルから、リンクをたどって関�
 
 ## インストール
 
-1. Obsidian 1.8.7 以上を使用します。配布 ZIP を展開して、フォルダ `2hop-links-enhanced` を Vault の `.obsidian/plugins/` にコピーします。個別に入手する場合は同フォルダを作り、`main.js`、`manifest.json`、`styles.css` を直下に置きます。
+Obsidian 1.8.7 以上を使用します。
+
+### BRAT を使う（自動更新に対応）
+
+1. コミュニティプラグインの [BRAT](https://github.com/TfTHacker/obsidian42-brat) をインストールして有効にします。
+2. コマンドパレットで BRAT のベータプラグイン追加コマンド（Add a beta plugin）を実行し、`cozy51/obsidian-2hop-links-enhanced` を入力します。バージョンは最新（Latest version）を選びます。特定のバージョンを選ぶと固定され、更新されません。
+3. 以後は BRAT の更新確認コマンド（Check for updates to all beta plugins and UPDATE）で更新します。BRAT の設定で、起動時の自動更新も選べます。
+
+手動で導入済みの場合も、同じ手順で BRAT の管理に切り替えられます。設定（`data.json`）はそのまま残ります。
+
+### 手動で入れる
+
+1. [Releases](https://github.com/cozy51/obsidian-2hop-links-enhanced/releases) から `main.js`、`manifest.json`、`styles.css` を入手し、Vault の `.obsidian/plugins/2hop-links-enhanced/` に置きます。
 2. Obsidian を再読み込みし、設定 → コミュニティプラグインで **2Hop Links Enhanced** を有効にします。
 3. ノートや PDF などのファイルを開きます。初期表示はノート下部です。Plus とは ID・設定保存先が異なります。両方を有効にすると各プラグインが表示を作ります。
 
@@ -53,6 +65,8 @@ PDF や Excel などは、Markdown と違って自身にリンク情報を持て
 
 ## 開発と配布
 
-Node.js 24 で `npm ci`、`npm run build`、`npm test` を実行します。`npm run dev` は監視ビルドです。テストには模擬 Vault と jsdom を使います。実機ではテスト用 Vault で表示位置、モード切替、テーマ、モバイル操作を確認してください。GitHub Actions は main と PR で検証し、バージョン一致タグ（例 `1.0.0`）でドラフトリリースを作成します。
+Node.js 24 で `npm ci`、`npm run build`、`npm test` を実行します。`npm run dev` は監視ビルドです。テストには模擬 Vault と jsdom を使います。実機ではテスト用 Vault で表示位置、モード切替、テーマ、モバイル操作を確認してください。GitHub Actions は main と PR で検証します。
+
+更新を配布するには、`manifest.json`・`package.json`・`package-lock.json`・`versions.json` のバージョンを上げ、`CHANGELOG.md` に `## v1.0.0` 形式の見出しで変更点を書いて main にマージします。そのバージョンのリリースがまだなければ、GitHub Actions がタグ（例 `1.0.0`、`v` なし）とリリースを公開し、BRAT の更新対象になります。
 
 [2Hop Links Plus](https://github.com/L7Cy/obsidian-2hop-links-plus/tree/2fd99161687ad1c4daa677cf4f7d89bc9bad7a48) v0.37.0 に基づき、探索・描画・設定を拡張しています。MIT ライセンスは [LICENSE.md](LICENSE.md) を参照してください。
